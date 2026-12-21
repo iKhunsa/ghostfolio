@@ -1,0 +1,26 @@
+{
+  "name": "ghostfolio-desktop",
+  "version": "3.107.1",
+  "description": "Ghostfolio 3.107.0 en tu escritorio",
+  "author": "iKhunsa",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.ikhunsa.ghostfolio",
+    "productName": "Ghostfolio",
+    "files": ["main.js"],
+    "extraResources": ["docker-compose.yml"],
+    "win": { "target": "nsis" },
+    "publish": { "provider": "github", "owner": "iKhunsa", "repo": "ghostfolio" }
+  }
+}

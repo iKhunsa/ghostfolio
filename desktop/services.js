@@ -16,6 +16,7 @@ function createServices({ dataDir, resourcesDir }) {
   const pgDataDir = path.join(dataDir, 'postgres');
   const logDir = path.join(dataDir, 'logs');
   const children = [];
+  let postgresProcess;
 
   const asNode = (extraEnv) => ({
     ...process.env,
@@ -79,13 +80,24 @@ function createServices({ dataDir, resourcesDir }) {
     throw new Error(errorMessage);
   }
 
+  async function retry(task, attempts, delayMs) {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await task();
+      } catch (error) {
+        if (attempt >= attempts) throw error;
+        await sleep(delayMs);
+      }
+    }
+  }
+
   async function startPostgres() {
     if (!fs.existsSync(path.join(pgDataDir, 'PG_VERSION'))) {
       await runToEnd('initdb', pgBin('initdb'), [
         '-D', pgDataDir, '-U', 'ghostfolio', '-A', 'trust', '-E', 'UTF8'
       ]);
     }
-    launch('postgres', pgBin('postgres'), [
+    postgresProcess = launch('postgres', pgBin('postgres'), [
       '-D', pgDataDir, '-p', String(PORTS.postgres), '-c', `listen_addresses=${HOST}`
     ]);
     await waitFor(() => canConnect(PORTS.postgres), 60, 'Postgres no arrancó.');
@@ -116,7 +128,9 @@ function createServices({ dataDir, resourcesDir }) {
     });
     const prismaCli = path.join(apiDir, 'node_modules', 'prisma', 'build', 'index.js');
     const options = { cwd: apiDir, env };
-    await runToEnd('migrate', process.execPath, [prismaCli, 'migrate', 'deploy'], options);
+    // Postgres abre el puerto antes de terminar de recuperarse: se reintenta hasta que acepte consultas
+    const migrate = () => runToEnd('migrate', process.execPath, [prismaCli, 'migrate', 'deploy'], options);
+    await retry(migrate, 40, 3000);
     await runToEnd('seed', process.execPath, [path.join(apiDir, 'prisma', 'seed.mts')], options);
     launch('api', process.execPath, ['main'], options);
     await waitFor(isHealthy, 120, 'Ghostfolio no respondió a tiempo.');
@@ -137,8 +151,9 @@ function createServices({ dataDir, resourcesDir }) {
     );
 
   async function stop() {
-    children.forEach((child) => child.kill());
+    children.filter((child) => child !== postgresProcess).forEach((child) => child.kill());
     await stopPostgresGracefully();
+    postgresProcess?.kill();
   }
 
   return { start, stop };

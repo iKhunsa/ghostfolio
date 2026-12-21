@@ -4,39 +4,42 @@ on:
     tags: ['v*']
 
 jobs:
-  image:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: true
-          tags: ghcr.io/ikhunsa/ghostfolio:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
   exe:
     runs-on: windows-latest
     permissions:
       contents: write
+    defaults:
+      run:
+        shell: bash
+    env:
+      NX_DAEMON: 'false'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+      - name: Build Ghostfolio
+        run: |
+          npm ci
+          npx prisma generate
+          npm run build:production
+      - name: Install API production dependencies
+        working-directory: dist/apps/api
+        run: |
+          cp ../../../package-lock.json ../../../package.json .
+          cp -r ../../../.config ../../../prisma .
+          npm ci
+          npm run database:generate-typings
+      - name: Download Redis for Windows
         working-directory: desktop
-      - run: npx electron-builder --win nsis --publish always
+        run: |
+          mkdir -p vendor/redis
+          curl -sL -o redis.zip https://github.com/tporadowski/redis/releases/download/v5.0.14.1/Redis-x64-5.0.14.1.zip
+          unzip -qo redis.zip -d vendor/redis
+      - name: Package and publish installer
         working-directory: desktop
+        run: |
+          npm install
+          npx electron-builder --win nsis --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -35,7 +35,7 @@ jobs:
         run: |
           mkdir -p vendor/redis
           curl -sL -o redis.zip https://github.com/tporadowski/redis/releases/download/v5.0.14.1/Redis-x64-5.0.14.1.zip
-          tar -xf redis.zip -C vendor/redis
+          powershell -NoProfile -Command "Expand-Archive redis.zip vendor/redis -Force"
       - name: Package and publish installer
         working-directory: desktop
         run: |

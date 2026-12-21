@@ -1,6 +1,6 @@
 {
   "name": "ghostfolio-desktop",
-  "version": "3.107.1",
+  "version": "3.107.2",
   "description": "Ghostfolio 3.107.0 en tu escritorio",
   "author": "iKhunsa",
   "main": "main.js",
@@ -9,18 +9,42 @@
     "dist": "electron-builder --win nsis"
   },
   "dependencies": {
+    "@embedded-postgres/windows-x64": "^15.20.0-beta.19",
     "electron-updater": "^6.3.9"
   },
   "devDependencies": {
-    "electron": "^33.2.0",
+    "electron": "^39.8.10",
     "electron-builder": "^25.1.8"
   },
   "build": {
     "appId": "com.ikhunsa.ghostfolio",
     "productName": "Ghostfolio",
-    "files": ["main.js"],
-    "extraResources": ["docker-compose.yml"],
-    "win": { "target": "nsis" },
-    "publish": { "provider": "github", "owner": "iKhunsa", "repo": "ghostfolio", "releaseType": "release" }
+    "files": [
+      "main.js",
+      "services.js"
+    ],
+    "extraResources": [
+      {
+        "from": "../dist/apps",
+        "to": "apps"
+      },
+      {
+        "from": "node_modules/@embedded-postgres/windows-x64/native",
+        "to": "pg"
+      },
+      {
+        "from": "vendor/redis",
+        "to": "redis"
+      }
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "iKhunsa",
+      "repo": "ghostfolio",
+      "releaseType": "release"
+    }
   }
 }

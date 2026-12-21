@@ -21,6 +21,6 @@
     "files": ["main.js"],
     "extraResources": ["docker-compose.yml"],
     "win": { "target": "nsis" },
-    "publish": { "provider": "github", "owner": "iKhunsa", "repo": "ghostfolio" }
+    "publish": { "provider": "github", "owner": "iKhunsa", "repo": "ghostfolio", "releaseType": "release" }
   }
 }
